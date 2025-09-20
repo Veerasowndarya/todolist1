@@ -1,0 +1,561 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Todo List</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap');
+        body {
+            font-family: 'Inter', sans-serif;
+        }
+        .task-completed {
+            opacity: 0.7;
+        }
+        .fade-in {
+            animation: fadeIn 0.3s ease-in;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(-10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .slide-out {
+            animation: slideOut 0.3s ease-out forwards;
+        }
+        @keyframes slideOut {
+            to { opacity: 0; transform: translateX(100%); }
+        }
+        .priority-high { border-left: 4px solid #ef4444; }
+        .priority-medium { border-left: 4px solid #f59e0b; }
+        .priority-low { border-left: 4px solid #10b981; }
+    </style>
+</head>
+<body class="bg-gradient-to-br from-blue-50 to-indigo-100 min-h-screen py-8">
+    <div class="max-w-2xl mx-auto bg-white rounded-2xl shadow-xl p-6">
+        <div class="text-center mb-8">
+            <h1 class="text-3xl font-bold text-gray-800 mb-2">Todo List</h1>
+            <p class="text-gray-600">Manage tasks with priorities, dates, and status.</p>
+        </div>
+
+        <div class="mb-6 p-4 bg-gray-50 rounded-lg">
+            <h3 class="text-lg font-semibold text-gray-800 mb-4">Add New Task</h3>
+            
+            <div class="mb-4">
+                <label class="block text-sm font-medium text-gray-700 mb-2">Task Title</label>
+                <input 
+                    type="text" 
+                    id="taskInput" 
+                    placeholder="Enter task description..." 
+                    class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                    maxlength="100"
+                >
+            </div>
+
+            <div class="mb-4">
+                <label class="block text-sm font-medium text-gray-700 mb-2">Priority</label>
+                <select id="prioritySelect" class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500">
+                    <option value="high"> High Priority</option>
+                    <option value="medium" selected> Medium Priority</option>
+                    <option value="low">Low Priority</option>
+                </select>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
+                <div class="relative">
+                    <label class="block text-sm font-medium text-gray-700 mb-2">Start Date</label>
+                    <div class="relative">
+                        <input 
+                            type="text" 
+                            id="startDateInput" 
+                            placeholder="DD/MM/YYYY"
+                            pattern="\d{2}/\d{2}/\d{4}"
+                            maxlength="10"
+                            class="w-full px-4 py-3 pr-12 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+                            readonly
+                        >
+                        <button 
+                            type="button" 
+                            onclick="toggleCalendar('start')" 
+                            class="absolute right-3 top-1/2 transform -translate-y-1/2 text-gray-500 hover:text-gray-700"
+                        >
+                            📅
+                        </button>
+                    </div>
+                    <div id="startCalendar" class="absolute top-full left-0 mt-1 bg-white border border-gray-300 rounded-lg shadow-lg z-50 hidden w-80"></div>
+                </div>
+                <div class="relative">
+                    <label class="block text-sm font-medium text-gray-700 mb-2">End Date</label>
+                    <div class="relative">
+                        <input 
+                            type="text" 
+                            id="endDateInput" 
+                            placeholder="DD/MM/YYYY"
+                            pattern="\d{2}/\d{2}/\d{4}"
+                            maxlength="10"
+                            class="w-full px-4 py-3 pr-12 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+                            readonly
+                        >
+                        <button 
+                            type="button" 
+                            onclick="toggleCalendar('end')" 
+                            class="absolute right-3 top-1/2 transform -translate-y-1/2 text-gray-500 hover:text-gray-700"
+                        >
+                            📅
+                        </button>
+                    </div>
+                    <div id="endCalendar" class="absolute top-full left-0 mt-1 bg-white border border-gray-300 rounded-lg shadow-lg z-50 hidden w-80"></div>
+                </div>
+            </div>
+
+            <button 
+                onclick="addTask()" 
+                class="w-full bg-blue-600 hover:bg-blue-700 text-white py-3 rounded-lg font-medium transition-colors duration-200"
+            >
+                Add Task
+            </button>
+        </div>
+
+        <div class="flex flex-wrap justify-between items-center mb-4 gap-4">
+            <div class="flex gap-4 text-sm text-gray-600">
+                <span id="taskCount">0 tasks</span>
+                <span id="pendingCount">0 pending</span>
+                <span id="completedCount">0 completed</span>
+            </div>
+            <div class="flex gap-2">
+                <select id="filterSelect" onchange="filterTasks()" class="px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
+                    <option value="all">All Tasks</option>
+                    <option value="pending">Pending Only</option>
+                    <option value="completed">Completed Only</option>
+                    <option value="high">High Priority</option>
+                    <option value="medium">Medium Priority</option>
+                    <option value="low">Low Priority</option>
+                </select>
+            </div>
+        </div>
+
+        <div id="taskList" class="space-y-3">
+        </div>
+
+        <div id="emptyState" class="text-center py-12 text-gray-500">
+            <div class="text-6xl mb-4">📝</div>
+            <p class="text-lg font-medium mb-2">No tasks yet</p>
+            <p class="text-sm">Add your first task above to get started!</p>
+        </div>
+
+        <div class="mt-6 text-center">
+            <button 
+                id="clearCompleted" 
+                onclick="clearCompleted()" 
+                class="text-red-600 hover:text-red-700 font-medium transition-colors duration-200 hidden"
+            >
+                Clear Completed Tasks
+            </button>
+        </div>
+    </div>
+
+    <script>
+        let tasks = [];
+        let taskIdCounter = 1;
+        let currentFilter = 'all';
+
+        const today = new Date();
+        const todayFormatted = formatDateForInput(today);
+        document.getElementById('startDateInput').value = todayFormatted;
+        document.getElementById('endDateInput').value = todayFormatted;
+
+        function addTask() {
+            const input = document.getElementById('taskInput');
+            const taskText = input.value.trim();
+            const priority = document.getElementById('prioritySelect').value;
+            const status = 'pending'; // Default to pending status
+            const startDate = document.getElementById('startDateInput').value;
+            const endDate = document.getElementById('endDateInput').value;
+            
+            if (taskText === '') {
+                input.focus();
+                return;
+            }
+
+            if (startDate && !isValidDateFormat(startDate)) {
+                alert('Please enter start date in DD/MM/YYYY format!');
+                return;
+            }
+            if (endDate && !isValidDateFormat(endDate)) {
+                alert('Please enter end date in DD/MM/YYYY format!');
+                return;
+            }
+
+            if (startDate && endDate) {
+                const startDateObj = parseDate(startDate);
+                const endDateObj = parseDate(endDate);
+                if (startDateObj > endDateObj) {
+                    alert('Start date cannot be after end date!');
+                    return;
+                }
+            }
+
+            const newTask = {
+                id: taskIdCounter++,
+                text: taskText,
+                priority: priority,
+                status: status,
+                startDate: startDate,
+                endDate: endDate,
+                createdAt: new Date()
+            };
+
+            tasks.push(newTask);
+            input.value = '';
+            renderTasks();
+            updateStats();
+            input.focus();
+        }
+
+        function updateTaskStatus(taskId, newStatus) {
+            const task = tasks.find(t => t.id === taskId);
+            if (task) {
+                task.status = newStatus;
+                renderTasks();
+                updateStats();
+            }
+        }
+
+        function updateTaskPriority(taskId, newPriority) {
+            const task = tasks.find(t => t.id === taskId);
+            if (task) {
+                task.priority = newPriority;
+                renderTasks();
+                updateStats();
+            }
+        }
+
+        function deleteTask(taskId) {
+            const taskElement = document.querySelector(`[data-task-id="${taskId}"]`);
+            taskElement.classList.add('slide-out');
+            
+            setTimeout(() => {
+                tasks = tasks.filter(t => t.id !== taskId);
+                renderTasks();
+                updateStats();
+            }, 300);
+        }
+
+        function clearCompleted() {
+            tasks = tasks.filter(t => t.status !== 'completed');
+            renderTasks();
+            updateStats();
+        }
+
+        function filterTasks() {
+            currentFilter = document.getElementById('filterSelect').value;
+            renderTasks();
+        }
+
+        function getFilteredTasks() {
+            switch(currentFilter) {
+                case 'pending':
+                    return tasks.filter(t => t.status === 'pending');
+                case 'completed':
+                    return tasks.filter(t => t.status === 'completed');
+                case 'high':
+                    return tasks.filter(t => t.priority === 'high');
+                case 'medium':
+                    return tasks.filter(t => t.priority === 'medium');
+                case 'low':
+                    return tasks.filter(t => t.priority === 'low');
+                default:
+                    return tasks;
+            }
+        }
+
+        function formatDate(dateString) {
+            if (!dateString) return '';
+            // If it's already in DD/MM/YYYY format, return as is
+            if (dateString.includes('/')) return dateString;
+            // If it's in YYYY-MM-DD format, convert it
+            const [year, month, day] = dateString.split('-');
+            return `${day.padStart(2, '0')}/${month.padStart(2, '0')}/${year}`;
+        }
+
+        function formatDateForInput(date) {
+            const day = String(date.getDate()).padStart(2, '0');
+            const month = String(date.getMonth() + 1).padStart(2, '0');
+            const year = date.getFullYear();
+            return `${day}/${month}/${year}`;
+        }
+
+        function parseDate(dateString) {
+            if (!dateString) return null;
+            const [day, month, year] = dateString.split('/');
+            return new Date(year, month - 1, day);
+        }
+
+        function isValidDateFormat(dateString) {
+            if (!dateString) return true;
+            const regex = /^\d{2}\/\d{2}\/\d{4}$/;
+            if (!regex.test(dateString)) return false;
+            
+            const [day, month, year] = dateString.split('/').map(Number);
+            const date = new Date(year, month - 1, day);
+            return date.getDate() === day && date.getMonth() === month - 1 && date.getFullYear() === year;
+        }
+
+        function getPriorityDisplay(priority) {
+            switch(priority) {
+                case 'high': return {  text: 'High', class: 'priority-high' };
+                case 'medium': return {  text: 'Medium', class: 'priority-medium' };
+                case 'low': return { text: 'Low', class: 'priority-low' };
+                default: return { text: 'None', class: '' };
+            }
+        }
+
+        // Get status display
+        function getStatusDisplay(status) {
+            return status === 'completed' ? ' Completed' : ' Pending';
+        }
+
+        // Render all tasks
+        function renderTasks() {
+            const taskList = document.getElementById('taskList');
+            const emptyState = document.getElementById('emptyState');
+            const filteredTasks = getFilteredTasks();
+            
+            if (filteredTasks.length === 0) {
+                taskList.innerHTML = '';
+                emptyState.classList.remove('hidden');
+                return;
+            }
+
+            emptyState.classList.add('hidden');
+            
+            const sortedTasks = filteredTasks.sort((a, b) => {
+                const priorityOrder = { high: 3, medium: 2, low: 1 };
+                if (priorityOrder[a.priority] !== priorityOrder[b.priority]) {
+                    return priorityOrder[b.priority] - priorityOrder[a.priority];
+                }
+                return new Date(b.createdAt) - new Date(a.createdAt);
+            });
+            
+            taskList.innerHTML = sortedTasks.map(task => {
+                const priority = getPriorityDisplay(task.priority);
+                const isOverdue = task.endDate && parseDate(task.endDate) < new Date() && task.status === 'pending';
+                
+                return `
+                    <div class="p-4 bg-gray-50 rounded-lg hover:bg-gray-100 transition-colors duration-200 fade-in ${priority.class} ${task.status === 'completed' ? 'task-completed' : ''}" data-task-id="${task.id}">
+                        <div class="flex items-start justify-between gap-4">
+                            <div class="flex-1 min-w-0">
+                                <div class="flex items-center gap-2 mb-2">
+                                    <span class="font-medium text-gray-800 break-words">${task.text}</span>
+                                    ${isOverdue ? '<span class="text-red-600 text-xs font-medium bg-red-100 px-2 py-1 rounded">OVERDUE</span>' : ''}
+                                </div>
+                                
+                                <div class="flex flex-wrap gap-4 text-sm text-gray-600 mb-3">
+                                    <span class="flex items-center gap-1">
+                                        ${priority.icon} ${priority.text}
+                                    </span>
+                                    <span>${getStatusDisplay(task.status)}</span>
+                                    ${task.startDate ? `<span> Start: ${formatDate(task.startDate)}</span>` : ''}
+                                    ${task.endDate ? `<span> Due: ${formatDate(task.endDate)}</span>` : ''}
+                                </div>
+
+                                <div class="flex flex-wrap gap-2">
+                                    <select onchange="updateTaskStatus(${task.id}, this.value)" class="text-xs px-2 py-1 border border-gray-300 rounded focus:outline-none focus:ring-1 focus:ring-blue-500">
+                                        <option value="pending" ${task.status === 'pending' ? 'selected' : ''}> Pending</option>
+                                        <option value="completed" ${task.status === 'completed' ? 'selected' : ''}> Completed</option>
+                                    </select>
+                                    
+                                    <select onchange="updateTaskPriority(${task.id}, this.value)" class="text-xs px-2 py-1 border border-gray-300 rounded focus:outline-none focus:ring-1 focus:ring-blue-500">
+                                        <option value="high" ${task.priority === 'high' ? 'selected' : ''}>High</option>
+                                        <option value="medium" ${task.priority === 'medium' ? 'selected' : ''}> Medium</option>
+                                        <option value="low" ${task.priority === 'low' ? 'selected' : ''}>Low</option>
+                                    </select>
+                                </div>
+                            </div>
+                            
+                            <button 
+                                onclick="deleteTask(${task.id})" 
+                                class="text-red-500 hover:text-red-700 p-2 rounded transition-colors duration-200 flex-shrink-0"
+                                title="Delete task"
+                            >
+                                Delete
+                            </button>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function updateStats() {
+            const totalTasks = tasks.length;
+            const pendingTasks = tasks.filter(t => t.status === 'pending').length;
+            const completedTasks = tasks.filter(t => t.status === 'completed').length;
+            
+            document.getElementById('taskCount').textContent = 
+                `${totalTasks} ${totalTasks === 1 ? 'task' : 'tasks'}`;
+            document.getElementById('pendingCount').textContent = 
+                `${pendingTasks} pending`;
+            document.getElementById('completedCount').textContent = 
+                `${completedTasks} completed`;
+
+            const clearButton = document.getElementById('clearCompleted');
+            if (completedTasks > 0) {
+                clearButton.classList.remove('hidden');
+            } else {
+                clearButton.classList.add('hidden');
+            }
+        }
+
+        document.getElementById('taskInput').addEventListener('keypress', function(e) {
+            if (e.key === 'Enter') {
+                addTask();
+            }
+        });
+
+        let currentCalendar = null;
+        let currentMonth = new Date().getMonth();
+        let currentYear = new Date().getFullYear();
+
+        function toggleCalendar(type) {
+            const calendarId = type + 'Calendar';
+            const calendar = document.getElementById(calendarId);
+            
+            const otherType = type === 'start' ? 'end' : 'start';
+            const otherCalendar = document.getElementById(otherType + 'Calendar');
+            otherCalendar.classList.add('hidden');
+            
+            if (calendar.classList.contains('hidden')) {
+                currentCalendar = type;
+                renderCalendar(type);
+                calendar.classList.remove('hidden');
+            } else {
+                calendar.classList.add('hidden');
+                currentCalendar = null;
+            }
+        }
+
+        function renderCalendar(type) {
+            const calendar = document.getElementById(type + 'Calendar');
+            const monthNames = ['January', 'February', 'March', 'April', 'May', 'June',
+                'July', 'August', 'September', 'October', 'November', 'December'];
+            
+            const firstDay = new Date(currentYear, currentMonth, 1).getDay();
+            const daysInMonth = new Date(currentYear, currentMonth + 1, 0).getDate();
+            const today = new Date();
+            
+            let yearOptions = '';
+            for (let year = currentYear - 10; year <= currentYear + 10; year++) {
+                yearOptions += `<option value="${year}" ${year === currentYear ? 'selected' : ''}>${year}</option>`;
+            }
+            
+            let monthOptions = '';
+            monthNames.forEach((month, index) => {
+                monthOptions += `<option value="${index}" ${index === currentMonth ? 'selected' : ''}>${month}</option>`;
+            });
+            
+            let html = `
+                <div class="p-4">
+                    <div class="flex justify-between items-center mb-4 gap-2">
+                        <button onclick="changeMonth(-1)" class="px-3 py-1 bg-gray-100 hover:bg-gray-200 rounded text-sm flex-shrink-0">‹</button>
+                        <div class="flex gap-2 flex-1">
+                            <select onchange="changeMonthSelect(this.value)" class="text-sm border border-gray-300 rounded px-2 py-1 flex-1">
+                                ${monthOptions}
+                            </select>
+                            <select onchange="changeYearSelect(this.value)" class="text-sm border border-gray-300 rounded px-2 py-1 w-20">
+                                ${yearOptions}
+                            </select>
+                        </div>
+                        <button onclick="changeMonth(1)" class="px-3 py-1 bg-gray-100 hover:bg-gray-200 rounded text-sm flex-shrink-0">›</button>
+                    </div>
+                    <div class="grid grid-cols-7 gap-1 mb-2">
+                        <div class="text-center text-xs font-medium text-gray-500 py-2">Su</div>
+                        <div class="text-center text-xs font-medium text-gray-500 py-2">Mo</div>
+                        <div class="text-center text-xs font-medium text-gray-500 py-2">Tu</div>
+                        <div class="text-center text-xs font-medium text-gray-500 py-2">We</div>
+                        <div class="text-center text-xs font-medium text-gray-500 py-2">Th</div>
+                        <div class="text-center text-xs font-medium text-gray-500 py-2">Fr</div>
+                        <div class="text-center text-xs font-medium text-gray-500 py-2">Sa</div>
+                    </div>
+                    <div class="grid grid-cols-7 gap-1">
+            `;
+            
+            for (let i = 0; i < firstDay; i++) {
+                html += '<div class="h-8"></div>';
+            }
+            
+            for (let day = 1; day <= daysInMonth; day++) {
+                const date = new Date(currentYear, currentMonth, day);
+                const isToday = date.toDateString() === today.toDateString();
+                const dateString = formatDateForInput(date);
+                
+                html += `
+                    <button 
+                        onclick="selectDate('${dateString}')" 
+                        class="h-8 text-sm rounded hover:bg-blue-100 ${isToday ? 'bg-blue-500 text-white hover:bg-blue-600' : 'text-gray-700'}"
+                    >
+                        ${day}
+                    </button>
+                `;
+            }
+            
+            html += `
+                    </div>
+                    <div class="mt-4 pt-3 border-t border-gray-200">
+                        <button onclick="clearDate()" class="text-sm text-red-600 hover:text-red-700">Clear Date</button>
+                    </div>
+                </div>
+            `;
+            
+            calendar.innerHTML = html;
+        }
+
+        function changeMonth(direction) {
+            currentMonth += direction;
+            if (currentMonth > 11) {
+                currentMonth = 0;
+                currentYear++;
+            } else if (currentMonth < 0) {
+                currentMonth = 11;
+                currentYear--;
+            }
+            renderCalendar(currentCalendar);
+        }
+
+        function changeMonthSelect(month) {
+            currentMonth = parseInt(month);
+            renderCalendar(currentCalendar);
+        }
+
+        function changeYearSelect(year) {
+            currentYear = parseInt(year);
+            renderCalendar(currentCalendar);
+        }
+
+        function selectDate(dateString) {
+            if (currentCalendar) {
+                document.getElementById(currentCalendar + 'DateInput').value = dateString;
+                document.getElementById(currentCalendar + 'Calendar').classList.add('hidden');
+                currentCalendar = null;
+            }
+        }
+
+        function clearDate() {
+            if (currentCalendar) {
+                document.getElementById(currentCalendar + 'DateInput').value = '';
+                document.getElementById(currentCalendar + 'Calendar').classList.add('hidden');
+                currentCalendar = null;
+            }
+        }
+
+        document.addEventListener('click', function(e) {
+            if (!e.target.closest('.relative')) {
+                document.getElementById('startCalendar').classList.add('hidden');
+                document.getElementById('endCalendar').classList.add('hidden');
+                currentCalendar = null;
+            }
+        });
+
+        updateStats();
+    </script>
+<script>(function(){function c(){var b=a.contentDocument||a.contentWindow.document;if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'9812079b36fd3f6d',t:'MTc1ODIxMDk0OC4wMDAwMDA='};var a=document.createElement('script');a.nonce='';a.src='/cdn-cgi/challenge-platform/scripts/jsd/main.js';document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
+</html>
